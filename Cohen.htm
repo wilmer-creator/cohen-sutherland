@@ -52,7 +52,7 @@
 </head>
 <body>
 
-<h2>Cohen-Sutherland</h2>
+<h2>Cohen-Sutherland FINAL</h2>
 
 <h3>Viewport</h3>
 xmin <input id="xmin" value="150">
@@ -91,14 +91,20 @@ y2 <input id="y2" value="350">
 </table>
 
 <script>
-/* ===== CONFIGURACIÓN ===== */
 const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
 const tabla = document.getElementById("tablaDatos");
 
 let contador = 1;
 
-/* ===== OBTENER VIEWPORT ===== */
+// Códigos
+const INSIDE = 0;
+const LEFT = 1;
+const RIGHT = 2;
+const BOTTOM = 4;
+const TOP = 8;
+
+/* ===== VIEWPORT ===== */
 function getViewport() {
     return {
         xmin: parseFloat(document.getElementById("xmin").value),
@@ -108,24 +114,103 @@ function getViewport() {
     };
 }
 
-/* ===== DIBUJAR VENTANA ===== */
+/* ===== DIBUJO ===== */
 function dibujarVentana() {
     let v = getViewport();
     ctx.strokeStyle = "black";
     ctx.strokeRect(v.xmin, v.ymin, v.xmax - v.xmin, v.ymax - v.ymin);
 }
 
-/* ===== LIMPIAR TODO ===== */
-function limpiarTodo() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    tabla.innerHTML = "";
-    contador = 1;
-    dibujarVentana();
+/* ===== CÓDIGOS ===== */
+function computeOutCode(x, y, v) {
+    let code = INSIDE;
+
+    if (x < v.xmin) code |= LEFT;
+    else if (x > v.xmax) code |= RIGHT;
+
+    if (y < v.ymin) code |= TOP;
+    else if (y > v.ymax) code |= BOTTOM;
+
+    return code;
 }
 
-/* ===== FUNCIÓN TEMPORAL ===== */
-/* (todavía NO está el algoritmo, solo dibuja la línea) */
+function toBinary(code) {
+    return code.toString(2).padStart(4, '0');
+}
+
+/* ===== ALGORITMO ===== */
+function cohenSutherland(x1, y1, x2, y2, v) {
+    let outcode1 = computeOutCode(x1, y1, v);
+    let outcode2 = computeOutCode(x2, y2, v);
+
+    let orValue = outcode1 | outcode2;
+    let andValue = outcode1 & outcode2;
+
+    let accept = false;
+    let resultado = "";
+
+    let x1c = x1, y1c = y1, x2c = x2, y2c = y2;
+
+    while (true) {
+        if (!(outcode1 | outcode2)) {
+            accept = true;
+            resultado = "Totalmente visible";
+            break;
+        } else if (outcode1 & outcode2) {
+            resultado = "Rechazada";
+            break;
+        } else {
+            resultado = "Parcial";
+            let x, y;
+            let outcodeOut = outcode1 ? outcode1 : outcode2;
+
+            if (outcodeOut & TOP) {
+                x = x1c + (x2c - x1c) * (v.ymin - y1c) / (y2c - y1c);
+                y = v.ymin;
+            } else if (outcodeOut & BOTTOM) {
+                x = x1c + (x2c - x1c) * (v.ymax - y1c) / (y2c - y1c);
+                y = v.ymax;
+            } else if (outcodeOut & RIGHT) {
+                y = y1c + (y2c - y1c) * (v.xmax - x1c) / (x2c - x1c);
+                x = v.xmax;
+            } else if (outcodeOut & LEFT) {
+                y = y1c + (y2c - y1c) * (v.xmin - x1c) / (x2c - x1c);
+                x = v.xmin;
+            }
+
+            if (outcodeOut === outcode1) {
+                x1c = x;
+                y1c = y;
+                outcode1 = computeOutCode(x1c, y1c, v);
+            } else {
+                x2c = x;
+                y2c = y;
+                outcode2 = computeOutCode(x2c, y2c, v);
+            }
+        }
+    }
+
+    if (accept) {
+        ctx.strokeStyle = "red";
+        ctx.beginPath();
+        ctx.moveTo(x1c, y1c);
+        ctx.lineTo(x2c, y2c);
+        ctx.stroke();
+    }
+
+    return {
+        code1: toBinary(computeOutCode(x1, y1, v)),
+        code2: toBinary(computeOutCode(x2, y2, v)),
+        or: toBinary(orValue),
+        and: toBinary(andValue),
+        resultado: resultado
+    };
+}
+
+/* ===== CONTROL ===== */
 function dibujarLinea() {
+    let v = getViewport();
+
     let x1 = parseFloat(document.getElementById("x1").value);
     let y1 = parseFloat(document.getElementById("y1").value);
     let x2 = parseFloat(document.getElementById("x2").value);
@@ -134,14 +219,15 @@ function dibujarLinea() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     dibujarVentana();
 
-    // Dibujar línea original
+    // Línea original
     ctx.strokeStyle = "gray";
     ctx.beginPath();
     ctx.moveTo(x1, y1);
     ctx.lineTo(x2, y2);
     ctx.stroke();
 
-    // Tabla básica (sin algoritmo aún)
+    let info = cohenSutherland(x1, y1, x2, y2, v);
+
     let fila = `
         <tr>
             <td>${contador++}</td>
@@ -149,19 +235,25 @@ function dibujarLinea() {
             <td>${y1}</td>
             <td>${x2}</td>
             <td>${y2}</td>
-            <td>----</td>
-            <td>----</td>
-            <td>----</td>
-            <td>----</td>
-            <td>Sin evaluar</td>
+            <td>${info.code1}</td>
+            <td>${info.code2}</td>
+            <td>${info.or}</td>
+            <td>${info.and}</td>
+            <td>${info.resultado}</td>
         </tr>
     `;
     tabla.innerHTML += fila;
 }
 
+function limpiarTodo() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    tabla.innerHTML = "";
+    contador = 1;
+    dibujarVentana();
+}
+
 /* ===== INICIAL ===== */
 dibujarVentana();
-
 </script>
 
 </body>
