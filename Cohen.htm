@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Cohen-Sutherland</title>
+</head>
+<body>
+
+<h2>Cohen-Sutherland</h2>
+
+<h3>Viewport</h3>
+xmin <input id="xmin" value="150">
+ymin <input id="ymin" value="100">
+xmax <input id="xmax" value="450">
+ymax <input id="ymax" value="300">
+
+<h3>Línea</h3>
+x1 <input id="x1" value="50">
+y1 <input id="y1" value="50">
+x2 <input id="x2" value="500">
+y2 <input id="y2" value="350">
+
+<br><br>
+<button onclick="dibujarLinea()">Dibujar línea</button>
+<button onclick="limpiarTodo()">Borrar</button>
+
+<br><br>
+<canvas id="canvas" width="600" height="400" style="border:1px solid black;"></canvas>
+
+<h3>Tabla</h3>
+<table border="1">
+    <thead>
+        <tr>
+            <th>#</th>
+            <th>x1</th><th>y1</th>
+            <th>x2</th><th>y2</th>
+            <th>P1</th>
+            <th>P2</th>
+            <th>OR</th>
+            <th>AND</th>
+            <th>Resultado</th>
+        </tr>
+    </thead>
+    <tbody id="tablaDatos"></tbody>
+</table>
+
+<script src="config.js"></script>
+<script src="cohen.js"></script>
+<script src="app.js"></script>
+
+</body>
+</html>
