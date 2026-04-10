@@ -90,9 +90,79 @@ y2 <input id="y2" value="350">
     <tbody id="tablaDatos"></tbody>
 </table>
 
-<script src="config.js"></script>
-<script src="cohen.js"></script>
-<script src="app.js"></script>
+<script>
+/* ===== CONFIGURACIÓN ===== */
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+const tabla = document.getElementById("tablaDatos");
+
+let contador = 1;
+
+/* ===== OBTENER VIEWPORT ===== */
+function getViewport() {
+    return {
+        xmin: parseFloat(document.getElementById("xmin").value),
+        ymin: parseFloat(document.getElementById("ymin").value),
+        xmax: parseFloat(document.getElementById("xmax").value),
+        ymax: parseFloat(document.getElementById("ymax").value)
+    };
+}
+
+/* ===== DIBUJAR VENTANA ===== */
+function dibujarVentana() {
+    let v = getViewport();
+    ctx.strokeStyle = "black";
+    ctx.strokeRect(v.xmin, v.ymin, v.xmax - v.xmin, v.ymax - v.ymin);
+}
+
+/* ===== LIMPIAR TODO ===== */
+function limpiarTodo() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    tabla.innerHTML = "";
+    contador = 1;
+    dibujarVentana();
+}
+
+/* ===== FUNCIÓN TEMPORAL ===== */
+/* (todavía NO está el algoritmo, solo dibuja la línea) */
+function dibujarLinea() {
+    let x1 = parseFloat(document.getElementById("x1").value);
+    let y1 = parseFloat(document.getElementById("y1").value);
+    let x2 = parseFloat(document.getElementById("x2").value);
+    let y2 = parseFloat(document.getElementById("y2").value);
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    dibujarVentana();
+
+    // Dibujar línea original
+    ctx.strokeStyle = "gray";
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+
+    // Tabla básica (sin algoritmo aún)
+    let fila = `
+        <tr>
+            <td>${contador++}</td>
+            <td>${x1}</td>
+            <td>${y1}</td>
+            <td>${x2}</td>
+            <td>${y2}</td>
+            <td>----</td>
+            <td>----</td>
+            <td>----</td>
+            <td>----</td>
+            <td>Sin evaluar</td>
+        </tr>
+    `;
+    tabla.innerHTML += fila;
+}
+
+/* ===== INICIAL ===== */
+dibujarVentana();
+
+</script>
 
 </body>
 </html>
